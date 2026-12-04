@@ -1,223 +1,640 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[codz]
-*$py.class
+import random
+import tkinter as tk
 
-# C extensions
-*.so
 
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+class MasterpieceFrenchRevolution(tk.Tk):
+    def __init__(self):
+        super().__init__()
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
+        self.title("La Révolution Française — Masterpiece Edition")
+        self.geometry("960x820")
+        self.minsize(780, 650)
+        self.is_fullscreen = False
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+        # Color Palette (Deep Revolutionary & Parchment Tones)
+        self.BG_COLOR = "#EDE6D6"
+        self.PANEL_BG = "#DFD5C2"
+        self.CARD_BG = "#F7F3EC"
+        self.TEXT_COLOR = "#231B18"
+        self.ACCENT_RED = "#8B0000"
+        self.BTN_BG = "#9E2A2B"
+        self.BTN_HOVER = "#C0392B"
+        self.BTN_TEXT = "#FFFFFF"
+        self.LOG_BG = "#D9CEBC"
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py.cover
-*.lcov
-.hypothesis/
-.pytest_cache/
-cover/
+        self.configure(bg=self.BG_COLOR)
 
-# Translations
-*.mo
-*.pot
+        # Fullscreen keybindings
+        self.bind("<F11>", lambda _event: self.toggle_fullscreen())
+        self.bind("<Escape>", self._exit_fullscreen)
 
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
+        # Game State
+        self.stats = {
+            "treasury": 50,
+            "support": 65,
+            "terror": 10,
+        }
+        self.current_node = "start"
 
-# Flask stuff:
-instance/
-.webassets-cache
+        self._init_database()
+        self._build_ui()
+        self._update_display()
+        self._log_event("--- Paris, May 1789: The spark is lit. Fate awaits your command. (Press F11 for Fullscreen) ---")
 
-# Scrapy stuff:
-.scrapy
+    def toggle_fullscreen(self):
+        self.is_fullscreen = not self.is_fullscreen
+        self.attributes("-fullscreen", self.is_fullscreen)
+        self.btn_fullscreen.config(text="Exit Fullscreen (Esc)" if self.is_fullscreen else "Fullscreen (F11)")
 
-# Sphinx documentation
-docs/_build/
+    def _exit_fullscreen(self, _event=None):
+        if self.is_fullscreen:
+            self.is_fullscreen = False
+            self.attributes("-fullscreen", False)
+            self.btn_fullscreen.config(text="Fullscreen (F11)")
 
-# PyBuilder
-.pybuilder/
-target/
+    def _init_database(self):
+        """Defines the story nodes, crisis handlers, and endings."""
+        self.story_nodes = {
+            "start": {
+                "title": "May 1789: The Estates-General",
+                "text": (
+                    "France is drowning in sovereign debt, and the people of the Third Estate starve in the gutters. "
+                    "King Louis XVI has reluctantly summoned the Estates-General at Versailles.\n\n"
+                    "As an ambitious deputy, how do you make your entrance?"
+                ),
+                "choices": [
+                    (
+                        "Demand radical voting reform and equal representation for commoners.",
+                        "node_reform",
+                        "Support: +10 | Treasury: -5",
+                    ),
+                    (
+                        "Walk out with the radical delegates and proclaim a National Assembly!",
+                        "node_assembly",
+                        "Support: +25 | Treasury: -10",
+                    ),
+                    (
+                        "Curry favor with the aristocracy to secure a lucrative title.",
+                        "node_crown",
+                        "Support: -30 | Terror: +10",
+                    ),
+                ],
+            },
+            "node_reform": {
+                "title": "The Moderate Path",
+                "text": "Your polite demands for reform are met with arrogant silence from the nobility. Frustration builds across Paris.",
+                "action": lambda: self._apply_effects(support=10, treasury=-5),
+                "next": "random_crisis_1",
+            },
+            "node_assembly": {
+                "title": "The Tennis Court Oath",
+                "text": "An act of open defiance! You lead deputies to an indoor tennis court, swearing a sacred oath never to disperse until France has a constitution.",
+                "action": lambda: self._apply_effects(support=25, treasury=-10),
+                "next": "random_crisis_1",
+            },
+            "node_crown": {
+                "title": "A Royal Sellout",
+                "text": "The commoners brand you a traitorous opportunist. Radical pamphlets in Paris mock your newfound vanity.",
+                "action": lambda: self._apply_effects(support=-30, terror=10),
+                "next": "random_crisis_1",
+            },
+            "random_crisis_1": {
+                "title": "⚡ CRISIS: The Bread Shortage",
+                "text": "A terrible harvest has left the bakeries of Paris completely empty. Riots break out near the Place de Grève, and angry crowds demand immediate action from the government.",
+                "choices": [
+                    (
+                        "Empty public emergency granaries to feed the starving citizens.",
+                        "node_bastille",
+                        "Treasury: -20 | Support: +20",
+                    ),
+                    (
+                        "Deploy royal guards to forcefully disperse the rioting crowds.",
+                        "node_bastille",
+                        "Support: -25 | Terror: +15",
+                    ),
+                    (
+                        "Blame grain speculators and impose strict price controls.",
+                        "node_bastille",
+                        "Support: +10 | Treasury: -10",
+                    ),
+                ],
+                "crisis_action": self._handle_crisis_1,
+            },
+            "node_bastille": {
+                "title": "July 14, 1789: Storming of the Bastille",
+                "text": "Rumors spread that royal mercenaries are surrounding Paris to crush the Assembly. A massive, armed crowd marches on the grim medieval fortress and prison of the Bastille.",
+                "choices": [
+                    (
+                        "Join the front lines, storm the fortress, and seize the gunpowder!",
+                        "node_bastille_storm",
+                        "Support: +30 | Terror: +5",
+                    ),
+                    (
+                        "Attempt a peaceful parley with the prison governor.",
+                        "node_bastille_peace",
+                        "Support: -15",
+                    ),
+                    (
+                        "Stay safely back and observe how the chaos unfolds.",
+                        "node_bastille_hide",
+                        "Support: -10",
+                    ),
+                ],
+            },
+            "node_bastille_storm": {
+                "title": "The Fall of the Bastille",
+                "text": "The fortress falls in a storm of fire and steel! The symbol of absolute monarchy is torn down brick by brick. You are hailed as a hero of the people.",
+                "action": lambda: self._apply_effects(support=30, terror=5),
+                "next": "random_crisis_2",
+            },
+            "node_bastille_peace": {
+                "title": "Failed Negotiations",
+                "text": "The governor refuses to surrender. The enraged mob attacks anyway, viewing your diplomatic efforts as weak hesitation.",
+                "action": lambda: self._apply_effects(support=-15),
+                "next": "random_crisis_2",
+            },
+            "node_bastille_hide": {
+                "title": "Distant Observer",
+                "text": "You survive the day untouched, but radical Jacobins whisper that you lack revolutionary fiber.",
+                "action": lambda: self._apply_effects(support=-10),
+                "next": "random_crisis_2",
+            },
+            "random_crisis_2": {
+                "title": "⚡ CRISIS: The Church Lands Confiscation",
+                "text": "The government is nearly bankrupt. Radical deputies propose confiscating all wealthy Catholic Church property and issuing revolutionary paper currency (Assignats).",
+                "choices": [
+                    (
+                        "Seize church wealth entirely to fund the revolution and rescue the treasury.",
+                        "node_varennes",
+                        "Treasury: +30 | Support: -10",
+                    ),
+                    (
+                        "Protect church assets and reject the seizure to maintain religious harmony.",
+                        "node_varennes",
+                        "Treasury: -20 | Support: +15",
+                    ),
+                    (
+                        "Compromise: Tax church lands lightly without total confiscation.",
+                        "node_varennes",
+                        "Treasury: +10 | Support: +5",
+                    ),
+                ],
+                "crisis_action": self._handle_crisis_2,
+            },
+            "node_varennes": {
+                "title": "June 1791: Flight to Varennes",
+                "text": (
+                    "King Louis XVI and Queen Marie Antoinette disguise themselves and attempt a midnight escape toward the Austrian border "
+                    "to rally foreign armies, but are caught at Varennes.\n\nWhat fate awaits the monarch?"
+                ),
+                "choices": [
+                    (
+                        "Keep him as a constitutional figurehead to preserve political stability.",
+                        "node_king_figurehead",
+                        "Support: -15 | Treasury: -15",
+                    ),
+                    (
+                        "Put the King on trial for high treason against the French nation!",
+                        "node_king_trial",
+                        "Support: +20 | Terror: +20",
+                    ),
+                    (
+                        "Permit him to slip into quiet exile to prevent an all-out European war.",
+                        "node_king_exile",
+                        "Support: -25",
+                    ),
+                ],
+            },
+            "node_king_figurehead": {
+                "title": "A Fractured Throne",
+                "text": "Republicans riot over your leniency toward the monarch. Foreign powers mass their invasion armies along the Rhine.",
+                "action": lambda: self._apply_effects(support=-15, treasury=-15),
+                "next": "node_terror",
+            },
+            "node_king_trial": {
+                "title": "The Republic Proclaimed",
+                "text": "The monarchy is abolished! The King faces revolutionary justice at the guillotine. France stands defiantly against Europe.",
+                "action": lambda: self._apply_effects(support=20, terror=20),
+                "next": "node_terror",
+            },
+            "node_king_exile": {
+                "title": "Outraged Citizens",
+                "text": "Allowing the traitor king to flee is viewed as treason. Your political capital collapses.",
+                "action": lambda: self._apply_effects(support=-25),
+                "next": "node_terror",
+            },
+            "node_terror": {
+                "title": "1793 - 1794: The Reign of Terror",
+                "text": (
+                    "Foreign coalitions invade on all fronts while counter-revolutions spark across the provinces. "
+                    "Maximilien Robespierre and the Committee of Public Safety take iron control.\n\nHow do you survive the bloodshed?"
+                ),
+                "choices": [
+                    (
+                        "Embrace the Terror. Hunt down all suspected spies, moderates, and traitors.",
+                        "node_terror_embrace",
+                        "Terror: +40 | Support: -10",
+                    ),
+                    (
+                        "Publicly advocate for due process and moderation in the Convention.",
+                        "node_terror_mercy",
+                        "Fatal Risk",
+                    ),
+                    (
+                        "Forge a secret alliance with fearful deputies to overthrow Robespierre.",
+                        "node_terror_coup",
+                        "Support: +20 | Terror: -25",
+                    ),
+                ],
+            },
+            "node_terror_embrace": {
+                "title": "Shadows of the Guillotine",
+                "text": "Thousands meet the blade. Paranoia grips the capital, but France's borders are defended against the monarchies of Europe.",
+                "action": lambda: self._apply_effects(terror=40, support=-10),
+                "next": "node_directory",
+            },
+            "node_terror_mercy": {
+                "title": "Denounced as a Traitor",
+                "text": "Robespierre accuses you of counter-revolutionary sympathies. Revolutionary guards drag you from your chambers.",
+                "game_over": True,
+            },
+            "node_terror_coup": {
+                "title": "The Thermidorian Reaction",
+                "text": "A daring political coup! You rally frightened deputies, overthrow Robespierre in the Convention, and bring an end to the Reign of Terror.",
+                "action": lambda: self._apply_effects(support=20, terror=-25),
+                "next": "node_directory",
+            },
+            "node_directory": {
+                "title": "1795 - 1799: The Directory",
+                "text": (
+                    "With Robespierre gone, power passes to the five-man Directory. Inflation bites, royalist plotters stir in the shadows, "
+                    "and corrupt contractors grow rich off war supplies while the public longs for order.\n\nHow do you navigate the Directory?"
+                ),
+                "choices": [
+                    (
+                        "Profit from state contracts and back military crackdowns against unrest.",
+                        "node_napoleon",
+                        "Treasury: +20 | Terror: +10 | Support: -10",
+                    ),
+                    (
+                        "Crack down on corruption and defend constitutional rule.",
+                        "node_napoleon",
+                        "Support: +15 | Treasury: -15",
+                    ),
+                    (
+                        "Play royalists against radical Jacobins to stay in power.",
+                        "node_napoleon",
+                        "Support: -5 | Terror: +15",
+                    ),
+                ],
+                "action": self._handle_directory_choice,
+            },
+            "node_napoleon": {
+                "title": "1799: The Rise of Napoleon",
+                "text": (
+                    "The chaotic revolutionary decade concludes under a corrupt, unstable Directory. "
+                    "Now, a brilliant young Corsican general named Napoleon Bonaparte marches on Paris.\n\nWhat is your final move?"
+                ),
+                "choices": [
+                    (
+                        "Back Napoleon's military coup and secure a high seat in his Empire.",
+                        "win_napoleon",
+                        "Ultimate Victory",
+                    ),
+                    (
+                        "Stand firm for a fragile republic and oppose his military ambitions.",
+                        "win_democracy",
+                        "Survival Ending",
+                    ),
+                    (
+                        "Retire from public life entirely and move to a quiet country estate.",
+                        "win_retirement",
+                        "Peaceful Ending",
+                    ),
+                ],
+            },
+            "win_napoleon": {
+                "title": "Glorious Imperial Legacy",
+                "text": "Napoleon crowns himself Emperor, reshaping Europe. Because you backed him early, you are granted titles, wealth, and lasting power.",
+                "victory": True,
+            },
+            "win_democracy": {
+                "title": "A Quiet Retirement",
+                "text": "Napoleon brushes aside your democratic protests without bloodshed. You live out your days as a private citizen.",
+                "victory": True,
+            },
+            "win_retirement": {
+                "title": "The Country Gentleman",
+                "text": "You escape Paris entirely and spend your remaining years tending vineyards in Provence, far from crowns and guillotines.",
+                "victory": True,
+            },
+        }
+        self._last_directory_index = 0
 
-# Jupyter Notebook
-.ipynb_checkpoints
+    def _handle_directory_choice(self):
+        if self._last_directory_index == 0:
+            self._apply_effects(treasury=20, terror=10, support=-10)
+            self._log_event("💼 Directory Result: War profiteers enrich your coffers, but cynicism spreads.")
+        elif self._last_directory_index == 1:
+            self._apply_effects(support=15, treasury=-15)
+            self._log_event("⚖️ Directory Result: Reformers applaud your integrity as deficits strain the state.")
+        else:
+            self._apply_effects(support=-5, terror=15)
+            self._log_event("🎭 Directory Result: Factional maneuvers keep you afloat amid rising tension.")
 
-# IPython
-profile_default/
-ipython_config.py
+    def _build_ui(self):
+        # Top Header Banner with Fullscreen Toggle
+        header = tk.Frame(self, bg=self.ACCENT_RED, height=58)
+        header.pack(fill="x")
+        header.pack_propagate(False)
 
-# pyenv
-#   For a library or package, you might want to ignore these files since the code is
-#   intended to run in multiple environments; otherwise, check them in:
-# .python-version
+        tk.Label(
+            header,
+            text="🇫🇷 LA RÉVOLUTION FRANÇAISE 🇫🇷",
+            font=("Georgia", 16, "bold"),
+            fg="#FFFFFF",
+            bg=self.ACCENT_RED,
+        ).pack(side="left", padx=24, pady=12)
 
-# pipenv
-#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
-#   However, in case of collaboration, if having platform-specific dependencies or dependencies
-#   having no cross-platform support, pipenv may install dependencies that don't work, or not
-#   install all needed dependencies.
-# Pipfile.lock
+        self.btn_fullscreen = tk.Button(
+            header,
+            text="Fullscreen (F11)",
+            font=("Georgia", 10, "bold"),
+            bg="#5C1616",
+            fg="#FFFFFF",
+            activebackground="#781D1D",
+            activeforeground="#FFFFFF",
+            bd=1,
+            relief="raised",
+            padx=12,
+            pady=4,
+            cursor="hand2",
+            command=self.toggle_fullscreen,
+        )
+        self.btn_fullscreen.pack(side="right", padx=20, pady=12)
 
-# uv
-#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-# uv.lock
+        # Stats Dashboard
+        stats_frame = tk.Frame(self, bg=self.PANEL_BG, bd=2, relief="groove")
+        stats_frame.pack(fill="x", padx=20, pady=10)
 
-# poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
-# poetry.lock
-# poetry.toml
+        self.lbl_treasury = tk.Label(
+            stats_frame, text="", font=("Georgia", 11, "bold"), bg=self.PANEL_BG, fg=self.TEXT_COLOR
+        )
+        self.lbl_treasury.pack(side="left", expand=True, pady=8)
 
-# pdm
-#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
-#   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.
-#   https://pdm-project.org/en/latest/usage/project/#working-with-version-control
-# pdm.lock
-# pdm.toml
-.pdm-python
-.pdm-build/
+        self.lbl_support = tk.Label(
+            stats_frame, text="", font=("Georgia", 11, "bold"), bg=self.PANEL_BG, fg=self.TEXT_COLOR
+        )
+        self.lbl_support.pack(side="left", expand=True, pady=8)
 
-# pixi
-#   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
-# pixi.lock
-#   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one
-#   in the .venv directory. It is recommended not to include this directory in version control.
-.pixi/*
-!.pixi/config.toml
+        self.lbl_terror = tk.Label(
+            stats_frame, text="", font=("Georgia", 11, "bold"), bg=self.PANEL_BG, fg=self.TEXT_COLOR
+        )
+        self.lbl_terror.pack(side="left", expand=True, pady=8)
 
-# PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
-__pypackages__/
+        # Main Story Card
+        card_frame = tk.Frame(self, bg=self.CARD_BG, bd=2, relief="ridge")
+        card_frame.pack(fill="both", expand=True, padx=20, pady=5)
 
-# Celery stuff
-celerybeat-schedule*
-celerybeat.pid
+        self.lbl_chapter = tk.Label(
+            card_frame, text="", font=("Georgia", 15, "bold"), bg=self.CARD_BG, fg=self.ACCENT_RED, anchor="w"
+        )
+        self.lbl_chapter.pack(fill="x", padx=20, pady=(15, 5))
 
-# Redis
-*.rdb
-*.aof
-*.pid
+        self.txt_story = tk.Text(
+            card_frame,
+            font=("Georgia", 12),
+            bg=self.CARD_BG,
+            fg=self.TEXT_COLOR,
+            wrap="word",
+            bd=0,
+            height=6,
+            highlightthickness=0,
+            state="disabled",
+        )
+        self.txt_story.pack(fill="both", expand=True, padx=20, pady=(5, 12))
 
-# RabbitMQ
-mnesia/
-rabbitmq/
-rabbitmq-data/
+        # Interactive Choices Area
+        self.choices_frame = tk.Frame(self, bg=self.BG_COLOR)
+        self.choices_frame.pack(fill="x", padx=20, pady=10)
 
-# ActiveMQ
-activemq-data/
+        # Bottom Event Chronicle Log
+        log_outer = tk.Frame(self, bg=self.PANEL_BG, bd=2, relief="groove")
+        log_outer.pack(fill="both", expand=True, padx=20, pady=(0, 15))
 
-# SageMath parsed files
-*.sage.py
+        tk.Label(
+            log_outer,
+            text="📜 Revolutionary Chronicle (Live Event Log)",
+            font=("Georgia", 10, "bold"),
+            bg=self.PANEL_BG,
+            fg=self.ACCENT_RED,
+            anchor="w",
+        ).pack(fill="x", padx=10, pady=(5, 0))
 
-# Environments
-.env
-.envrc
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+        self.txt_log = tk.Text(
+            log_outer, font=("Courier", 10), bg=self.LOG_BG, fg=self.TEXT_COLOR, wrap="word", height=5, bd=0
+        )
+        self.txt_log.pack(fill="both", expand=True, padx=10, pady=5)
+        self.txt_log.config(state="disabled")
 
-# Conda environments
-conda-meta/
+    def _set_story_text(self, text):
+        self.txt_story.config(state="normal")
+        self.txt_story.delete("1.0", "end")
+        self.txt_story.insert("1.0", text)
+        self.txt_story.config(state="disabled")
 
-# Spyder project settings
-.spyderproject
-.spyproject
+    def _apply_effects(self, treasury=0, support=0, terror=0):
+        self.stats["treasury"] = max(0, min(100, self.stats["treasury"] + treasury))
+        self.stats["support"] = max(0, min(100, self.stats["support"] + support))
+        self.stats["terror"] = max(0, min(100, self.stats["terror"] + terror))
 
-# Rope project settings
-.ropeproject
+        log_msg = f"[Stat Change] Treasury: {treasury:+d}% | Support: {support:+d}% | Terror: {terror:+d}%"
+        self._log_event(log_msg)
 
-# mkdocs/Zensical documentation
-/site
+        if self.stats["treasury"] == 0 and treasury < 0:
+            self.stats["support"] = max(0, self.stats["support"] - 15)
+            self._log_event("💸 Bankruptcy Alert: Unpaid troops and empty coffers cost 15% Public Support!")
 
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
+    def _trigger_random_event(self, next_node):
+        """Adds replayability via occasional street/economic twists before major chapters."""
+        if next_node not in {"node_bastille", "node_varennes", "node_terror", "node_directory", "node_napoleon"}:
+            return
+        if random.random() > 0.45:
+            return
 
-# Pyre type checker
-.pyre/
+        events = [
+            ("📰 Pamphlet Surge: Radical broadsheets ignite debate across Paris cafés.", {"support": 5, "terror": 5}),
+            ("💱 Assignat Fluctuation: Speculators test the new paper currency.", {"treasury": -8}),
+            ("🐎 Frontier Dispatches: Émigré nobles whisper at foreign courts.", {"terror": 8}),
+            ("🥖 Local Harvest Relief: A shipment of grain reaches provincial markets.", {"treasury": 5, "support": 5}),
+        ]
+        headline, delta = random.choice(events)
+        self._log_event(headline)
+        self._apply_effects(
+            treasury=delta.get("treasury", 0),
+            support=delta.get("support", 0),
+            terror=delta.get("terror", 0),
+        )
 
-# pytype static type analyzer
-.pytype/
+    def _handle_crisis_1(self, choice_index):
+        if choice_index == 0:
+            self._apply_effects(treasury=-20, support=20)
+            self._log_event("✨ Crisis Result: Granaries opened. The starving people praise your leadership!")
+        elif choice_index == 1:
+            self._apply_effects(support=-25, terror=15)
+            self._log_event("⚔️ Crisis Result: Riots suppressed by guards. Public anger boils over.")
+        else:
+            self._apply_effects(support=10, treasury=-10)
+            self._log_event("📜 Crisis Result: Price controls enacted. Markets settle temporarily.")
 
-# Cython debug symbols
-cython_debug/
+    def _handle_crisis_2(self, choice_index):
+        if choice_index == 0:
+            self._apply_effects(treasury=30, support=-10)
+            self._log_event("🏛️ Crisis Result: Church lands seized. Treasury replenished, but clergy outraged.")
+        elif choice_index == 1:
+            self._apply_effects(treasury=-20, support=15)
+            self._log_event("⛪ Crisis Result: Church protected. Devout citizens cheer, but debt mounts.")
+        else:
+            self._apply_effects(treasury=10, support=5)
+            self._log_event("⚖️ Crisis Result: Compromise struck. Moderate stability achieved.")
 
-# PyCharm
-#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#   and can be added to the global gitignore or merged into this file.  For a more nuclear
-#   option (not recommended) you can uncomment the following to ignore the entire idea folder.
-# .idea/
+    def _log_event(self, message):
+        self.txt_log.config(state="normal")
+        self.txt_log.insert("end", message + "\n")
+        self.txt_log.see("end")
+        self.txt_log.config(state="disabled")
 
-# Abstra
-#   Abstra is an AI-powered process automation framework.
-#   Ignore directories containing user credentials, local state, and settings.
-#   Learn more at https://abstra.io/docs
-.abstra/
+    def _update_display(self):
+        # Refresh HUD
+        self.lbl_treasury.config(text=f"🏛️ Treasury: {self.stats['treasury']}%")
+        self.lbl_support.config(text=f"👑 Public Support: {self.stats['support']}%")
+        self.lbl_terror.config(text=f"🩸 Terror Level: {self.stats['terror']}%")
 
-# Visual Studio Code
-#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore that
-#   can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#   and can be added to the global gitignore or merged into this file. However, if you prefer, you
-#   could uncomment the following to ignore the entire vscode folder
-# .vscode/
-# Temporary file for partial code execution
-tempCodeRunnerFile.py
+        # Clear old choice buttons
+        for widget in self.choices_frame.winfo_children():
+            widget.destroy()
 
-# Ruff stuff:
-.ruff_cache/
+        node = self.story_nodes[self.current_node]
 
-# PyPI configuration file
-.pypirc
+        # Check for Defeat (Support drops to 0)
+        if self.stats["support"] <= 0 and not node.get("victory"):
+            self.lbl_chapter.config(text="💀 GAME OVER: The Guillotine Awaits", fg="#9E2A2B")
+            self._set_story_text(
+                "Your political choices alienated the citizens completely. Dragged into the streets by an angry mob, "
+                "your journey ends abruptly under the blade."
+            )
+            self._log_event("💀 GAME OVER: Public support collapsed entirely.")
+            self._create_restart_button()
+            return
 
-# Marimo
-marimo/_static/
-marimo/_lsp/
-__marimo__/
+        # Check for Defeat (Terror reaches 100% outside a victory node)
+        if self.stats["terror"] >= 100 and not node.get("victory"):
+            self.lbl_chapter.config(text="💀 GAME OVER: Consumed by the Terror", fg="#9E2A2B")
+            self._set_story_text(
+                "Suspicion rules every street in Paris. Accused of plotting against the revolution you helped stoke, "
+                "you are sent to the scaffold by your own allies."
+            )
+            self._log_event("💀 GAME OVER: Terror reached 100%.")
+            self._create_restart_button()
+            return
 
-# Streamlit
-.streamlit/secrets.toml
+        # Update Card Text
+        self.lbl_chapter.config(text=node["title"], fg=self.ACCENT_RED)
+        self._set_story_text(node["text"])
+        self._log_event(f"📍 {node['title']}")
+
+        # Handle Terminal Endings
+        if node.get("game_over"):
+            self.lbl_chapter.config(text=f"💀 {node['title']}", fg="#9E2A2B")
+            self._log_event("💀 Tragic ending reached.")
+            self._create_restart_button()
+            return
+
+        if node.get("victory"):
+            self.lbl_chapter.config(text=f"🏆 {node['title']}", fg="#27ae60")
+            self._log_event("🏆 Victory achieved!")
+            self._create_restart_button()
+            return
+
+        # Render Choices
+        if "choices" in node:
+            for i, (text, target_node, hint) in enumerate(node["choices"]):
+                btn_text = f"{text}\n   ⚡ [Hint: {hint}]"
+                btn = tk.Button(
+                    self.choices_frame,
+                    text=btn_text,
+                    font=("Georgia", 10, "bold"),
+                    bg=self.BTN_BG,
+                    fg=self.BTN_TEXT,
+                    activebackground=self.BTN_HOVER,
+                    activeforeground=self.BTN_TEXT,
+                    bd=1,
+                    relief="raised",
+                    pady=5,
+                    anchor="w",
+                    cursor="hand2",
+                    command=lambda n=target_node, t=text, idx=i: self._make_choice(n, t, idx, node),
+                )
+                btn.pack(fill="x", pady=3)
+        elif "next" in node:
+            btn = tk.Button(
+                self.choices_frame,
+                text="Continue History ➔",
+                font=("Georgia", 11, "bold"),
+                bg="#27ae60",
+                fg="#FFFFFF",
+                activebackground="#2ecc71",
+                activeforeground="#FFFFFF",
+                bd=1,
+                relief="raised",
+                pady=8,
+                cursor="hand2",
+                command=lambda: self._make_choice(node["next"], "Continued narrative", 0, node),
+            )
+            btn.pack(fill="x", pady=5)
+
+    def _make_choice(self, next_node, choice_desc, choice_index, node_data):
+        self._log_event(f"👉 Choice: {choice_desc}")
+
+        if self.current_node == "node_directory":
+            self._last_directory_index = choice_index
+
+        if "crisis_action" in node_data:
+            node_data["crisis_action"](choice_index)
+        else:
+            target = self.story_nodes[next_node]
+            if "action" in target:
+                target["action"]()
+
+        self._trigger_random_event(next_node)
+        self.current_node = next_node
+        self._update_display()
+
+    def _create_restart_button(self):
+        btn = tk.Button(
+            self.choices_frame,
+            text="🔄 Restart History and Rewrite the Nation",
+            font=("Georgia", 11, "bold"),
+            bg="#2980b9",
+            fg="#FFFFFF",
+            activebackground="#3498db",
+            activeforeground="#FFFFFF",
+            bd=1,
+            relief="raised",
+            pady=8,
+            cursor="hand2",
+            command=self._restart_game,
+        )
+        btn.pack(fill="x", pady=5)
+
+    def _restart_game(self):
+        self.stats = {"treasury": 50, "support": 65, "terror": 10}
+        self.current_node = "start"
+        self._last_directory_index = 0
+        self._log_event("\n--- NEW REVOLUTIONARY TIMELINE STARTED ---")
+        self._update_display()
+
+
+if __name__ == "__main__":
+    app = MasterpieceFrenchRevolution()
+    app.mainloop()
